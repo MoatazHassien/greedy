@@ -328,8 +328,404 @@ f(n) <span class="op">=</span> g(n) <span class="op">+</span> h(n)
   </div>
 </div>
 
+<!-- ════ QUIZ ════ -->
+<div id="quiz" class="section">
+  <div class="quiz-header">
+    <div>
+      <h2 style="font-size:1.5rem">🎯 50 Exam-Level Questions</h2>
+      <p style="color:var(--muted);font-size:.9rem">GBF & A* — Mixed Types</p>
+    </div>
+    <div class="score-board">
+      <div class="score-item"><div class="val" id="score-correct" style="color:var(--green)">0</div><div class="lbl">Correct</div></div>
+      <div class="score-item"><div class="val" id="score-wrong" style="color:var(--red)">0</div><div class="lbl">Wrong</div></div>
+      <div class="score-item"><div class="val" id="score-total">0/50</div><div class="lbl">Done</div></div>
+    </div>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+  <div class="q-type-filter">
+    <button class="filter-btn active" onclick="filterQ('all',this)">All (50)</button>
+    <button class="filter-btn" onclick="filterQ('tracing',this)">Tracing (17)</button>
+    <button class="filter-btn" onclick="filterQ('code',this)">Code (13)</button>
+    <button class="filter-btn" onclick="filterQ('theoretical',this)">Theoretical (8)</button>
+    <button class="filter-btn" onclick="filterQ('tricky',this)">Tricky (12)</button>
+  </div>
+  <div id="quiz-container"></div>
+</div>
 
+<script>
+const questions = [
+// THEORETICAL (8)
+{type:'theoretical', q:`What does the function f(n) = g(n) + h(n) represent in A*?`,
+ opts:['The heuristic cost from start to n','The actual cost of the path found so far plus the estimated remaining cost','The estimated cost from n to goal only','The depth of node n in the search tree'], ans:1,
+ exp:`f(n) is the total estimated cost of the path through n. g(n) is the actual cost from start to n (already paid), h(n) is the heuristic estimate from n to goal (future cost). A* always expands the node with the lowest f(n).`},
 
+{type:'theoretical', q:`A heuristic is said to be "admissible" when:`,
+ opts:['It always overestimates the true cost','It always equals the true cost','It never overestimates the true cost to reach the goal','It is faster to compute than the actual cost'], ans:2,
+ exp:`Admissibility: h(n) ≤ h*(n) for all n, where h*(n) is the actual optimal cost. An admissible heuristic is optimistic — it never overestimates. This guarantees A* finds the optimal solution.`},
+
+{type:'theoretical', q:`Which algorithm uses ONLY h(n) (heuristic) to determine which node to expand next?`,
+ opts:['A* Search','Dijkstra\'s Algorithm','Greedy Best-First Search','BFS'], ans:2,
+ exp:`GBF uses only h(n) — the heuristic estimate to the goal. It greedily picks the node that "looks" closest to the goal, ignoring actual path cost g(n). A* uses f(n)=g(n)+h(n).`},
+
+{type:'theoretical', q:`What Python data structure does A* use for its priority queue?`,
+ opts:['collections.deque with popleft()','list with sort() and pop(0)','heapq (min-heap)','set with sorted()'], ans:2,
+ exp:`A* uses Python's heapq module which implements a min-heap. heappush() adds elements, heappop() removes the minimum element. This ensures O(log n) operations.`},
+
+{type:'theoretical', q:`In the lecture's GBF implementation, what is the tuple stored in the queue?`,
+ opts:['(node, h_value)','(h_value, node)','(node, g_value, h_value)','(f_value, g_value, node)'], ans:1,
+ exp:`GBF stores (heuristic[node], node) as a tuple. The heuristic value comes FIRST so that list.sort() orders by h(n). Sorting a list of tuples compares the first element first.`},
+
+{type:'theoretical', q:`Why is Greedy Best-First NOT guaranteed to find the optimal path?`,
+ opts:['It uses a priority queue','It only considers h(n), ignoring the actual cost already spent (g(n))','It visits too many nodes','It uses the wrong data structure'], ans:1,
+ exp:`GBF ignores g(n) — the actual cost to reach the current node. So it might take an expensive path that "looks" close to the goal via h(n), while missing a cheaper path through less-promising-looking nodes.`},
+
+{type:'theoretical', q:`In A*, if h(n) = 0 for all nodes, A* behaves like which algorithm?`,
+ opts:['DFS','GBF','Dijkstra\'s Algorithm (or BFS for uniform costs)','Random walk'], ans:2,
+ exp:`With h=0, f(n) = g(n) + 0 = g(n). A* would simply expand nodes in order of actual path cost — exactly Dijkstra's algorithm. For graphs with uniform edge costs, this becomes equivalent to BFS.`},
+
+{type:'theoretical', q:`The <code>while...else</code> construct in Python's GBF: when does the else execute?`,
+ opts:['Always, after the loop','Only if the loop ran at least once','Only if the loop ended WITHOUT a break statement','Only if the loop ran more than once'], ans:2,
+ exp:`Python's while/for else: the else block runs when the loop condition becomes False naturally (exhausted). If the loop exits via break (goal found), the else is SKIPPED. In GBF, else prints "Could not find" when queue is empty without finding goal.`},
+
+// TRACING (17)
+{type:'tracing', q:`GBF on this graph with heuristics:
+Heuristic: {S:7, A:5, B:4, C:2, D:0}
+Graph: S→[A(cost 3), B(cost 1)], A→[C(cost 2)], B→[D(cost 5)], C→[D(cost 1)], D=goal
+What is the GBF traversal order?`,
+ opts:['S, A, B, C, D','S, B, D','S, A, C, D','S, A, C, B, D'], ans:2,
+ exp:`GBF picks by lowest h(n). Start: queue=[(7,S)]. Pop S → add A(h=5), B(h=4). Queue=[(4,B),(5,A)]. Sort: Pop A(h=5)? No, sort makes B first (h=4). Pop B... wait: after sort [(4,B),(5,A)], pop(0)=B. Pop B → add D(h=0). Queue=[(0,D),(5,A)]. Pop D=GOAL. S,B,D.`},
+
+{type:'tracing', q:`A* on graph: S→A(cost=1), S→B(cost=4), A→G(cost=5), B→G(cost=2)
+Heuristics: S=0, A=3, B=1, G=0
+What is the A* traversal order?`,
+ opts:['S, A, B, G','S, B, A, G','S, A, G','S, B, G'], ans:0,
+ exp:`Init: push (h[S]=0, g=0, S). Step 1: Pop S(f=0,g=0). Push A: new_g=1, new_f=1+3=4. Push B: new_g=4, new_f=4+1=5. Step 2: Pop A(f=4,g=1). Push G: new_g=6, new_f=6+0=6. Step 3: Pop B(f=5,g=4). Push G: new_g=6, new_f=6+0=6. Step 4: Pop G(f=6). GOAL. Order: S,A,B,G.`},
+
+{type:'tracing', q:`In A*, with heuristics: h(A)=5, and A is reached via two paths: path1 (g=3, f=8) and path2 (g=7, f=12).
+Which path does A* expand first?`,
+ opts:['path2 because g=7 > g=3','path1 because f=8 < f=12','Both simultaneously','Random selection'], ans:1,
+ exp:`A* always expands the node with the LOWEST f value. path1: f=3+5=8. path2: f=7+5=12. Path1 has lower f, so A* explores path1 first. This is the key advantage: A* automatically prefers both closer AND cheaper paths.`},
+
+{type:'tracing', q:`GBF on lecture graph. Heuristics: S=0, A=5, B=6, X=5, Y=8, C=4, D=15, E=0.
+After processing S, what is the queue content?`,
+ opts:["[(5,'A'),(6,'B')]","[(6,'B'),(5,'A')]","[(5,'A')]","[(0,'S'),(5,'A'),(6,'B')]"], ans:0,
+ exp:`S's neighbors are A and B. Add (h[A]=5, A) and (h[B]=6, B). Queue = [(5,'A'),(6,'B')]. After sort(), (5,'A') comes first. The visited set = {S,A,B}.`},
+
+{type:'tracing', q:`A* with h(n)=0 for all nodes on: S→A(1)→B(2)→G(3), S→C(10)→G(1).
+What path does A* find?`,
+ opts:['S→C→G (cost 11)','S→A→B→G (cost 6)','S→A→G (if exists)','Both paths are found'], ans:1,
+ exp:`With h=0, f=g. A* expands by actual cost (Dijkstra). S→A costs 1, S→C costs 10. A is expanded first (f=1). A→B costs 3 total (f=3). B→G costs 6 total (f=6). Even S→C→G=11 > 6. So A* correctly finds S→A→B→G with cost 6.`},
+
+{type:'tracing', q:`What is <code>new_g</code> in A* when: current node=A, g(A)=3, edge weight A→X=4?`,
+ opts:['4','3','7','3+h(X)'], ans:2,
+ exp:`new_g = g(current) + edge_weight = 3 + 4 = 7. This is the actual cost to reach X via A. Then new_f = new_g + h(X) = 7 + h(X).`},
+
+{type:'tracing', q:`GBF queue after visiting S and A (from lecture graph), where A's neighbors are X and Y:
+h = {X:5, Y:8, B:6, other visited}. What does the queue look like?`,
+ opts:["[(5,'X'),(6,'B'),(8,'Y')]","[(5,'X'),(8,'Y'),(6,'B')]","[(6,'B'),(5,'X'),(8,'Y')]","[(8,'Y'),(6,'B'),(5,'X')]"], ans:0,
+ exp:`After visiting S: queue had [(5,A),(6,B)]. Pop A → add X(h=5), Y(h=8). Queue becomes [(5,X),(6,B),(8,Y)] after sort(). Sort is on first element of tuple: 5 < 6 < 8.`},
+
+{type:'tracing', q:`A* init: heapq.heappush(queue, (heuristics[start], 0, start)).
+If start='S' and h(S)=7, what tuple is in the heap?`,
+ opts:["(7, 'S', 0)","(7, 0, 'S')","(0, 7, 'S')","('S', 7, 0)"], ans:1,
+ exp:`From lecture code: heapq.heappush(queue, (heuristics[start], 0, start)) = (h(S), g=0, node) = (7, 0, 'S'). The heap orders by the first element (f/h value), then by g, then by node name.`},
+
+{type:'tracing', q:`After A* pops a node with f=10, g=4, node='X'. What are the values extracted?`,
+ opts:['f=10, g=4, current=X','f=4, g=10, current=X','f=10, g=X, current=4','g=10, h=4, current=X'], ans:0,
+ exp:`The tuple is (f, g, node). Unpacking: f, g, current = heapq.heappop(queue) gives f=10, g=4, current='X'. This matches: new_g = g + edge_weight, new_f = new_g + h(neighbor).`},
+
+{type:'tracing', q:`GBF finds path S→A→X→E with total cost 7 (1+4+2). A* finds S→A→X→E with total cost 7.
+For this example, which gives the better result?`,
+ opts:['GBF, because it was faster','A*, because it always gives optimal','They give the same path and same cost','Cannot determine without more info'], ans:2,
+ exp:`For this specific example from the lecture, GBF and A* happen to find the SAME path (S→A→X→E). But in general, GBF may find suboptimal paths. This is coincidental — the heuristic happened to guide both to the optimal path.`},
+
+{type:'tracing', q:`Compute f(n) for node B: g(B)=5 (cost from start to B), h(B)=3 (heuristic estimate).`,
+ opts:['f=3','f=5','f=8','f=15'], ans:2,
+ exp:`f(n) = g(n) + h(n) = 5 + 3 = 8. Simple but fundamental. A* will compare this f=8 against other nodes' f values to decide what to expand next.`},
+
+{type:'tracing', q:`A* pushes G into the heap with f=9 at step 3, and later pushes G again with f=7 at step 5.
+The heap now has G twice. When A* pops G with f=7, then pops G again with f=9...`,
+ opts:['A* correctly processes both and returns both results','The second G pop is ignored (already visited in lecture implementation)', 'KeyError is raised','The heap auto-removes duplicates'], ans:1,
+ exp:`The lecture's A* uses a visited LIST (not set). In the lecture implementation, G is added to visited when first popped (f=7). The second pop of G (f=9) would also add G to visited again. A cleaner implementation would check if already visited before processing.`},
+
+{type:'tracing', q:`What is h(goal) in any correctly designed heuristic?`,
+ opts:['h(goal) can be any value','h(goal) = 1','h(goal) = 0','h(goal) = infinity'], ans:2,
+ exp:`By definition, the heuristic estimates the cost FROM node n TO the goal. When n IS the goal, the remaining cost is 0. So h(goal) = 0 always. In the lecture heuristic: h('E')=0, h('S')=0 (start, which is also treated as 0).`},
+
+{type:'tracing', q:`GBF on a graph where: h(A)=2, h(B)=2, h(C)=1. Both A and B are in the queue.
+Python's sort() on [(2,'A'),(2,'B')] gives:`,
+ opts:["[(2,'A'),(2,'B')]","[(2,'B'),(2,'A')]","Alphabetical: [(2,'A'),(2,'B')]","Random order"], ans:0,
+ exp:`When h values are equal, Python's tuple comparison moves to the second element (node name). Alphabetically, 'A' < 'B', so (2,'A') comes before (2,'B'). GBF would pop A first.`},
+
+{type:'tracing', q:`In A*, heapq.heappop returns the element with the MINIMUM value. If heap contains: (6,'S'), (8,'A'), (10,'B'), what is popped?`,
+ opts:["(10,'B')","(8,'A')","(6,'S')","Random"], ans:2,
+ exp:`heapq is a min-heap. heappop() always returns the MINIMUM element, which is (6,'S'). This ensures A* always expands the node with the lowest f(n) value first.`},
+
+{type:'tracing', q:`For A* trace: Start=S, Goal=G. After 3 pops: visited=['S','A','B'].
+The heap contains: (6,5,'G'),(9,8,'C'),(12,11,'D').
+What node is expanded next?`,
+ opts:['G (f=6)','C (f=9)','D (f=12)','Any of them randomly'], ans:0,
+ exp:`heapq always gives the minimum. (6,5,'G') has the smallest first element (f=6). So G is expanded next. If G is the goal, A* returns the visited list.`},
+
+{type:'tracing', q:`GBF visits: S(h=7), then visits A(h=5) over B(h=6). This means:`,
+ opts:['A has lower actual cost to reach than B','A is closer to the GOAL according to the heuristic','A was added to queue before B','The algorithm chose randomly'], ans:1,
+ exp:`GBF selects by h(n) — the estimated distance to the GOAL. h(A)=5 < h(B)=6 means A is estimated to be CLOSER to the goal. GBF doesn't consider the actual cost to reach A vs B (that's g(n), which GBF ignores).`},
+
+// CODE (13)
+{type:'code', q:`What does <code>queue.sort()</code> do to a list of tuples like <code>[(5,'A'),(3,'B'),(8,'C')]</code>?`,
+ opts:['Sorts by second element (node name)','Sorts by first element ascending → [(3,B),(5,A),(8,C)]','Randomizes order','Sorts by first element descending'], ans:1,
+ exp:`Python sorts tuples lexicographically — first by first element, then by second if tied. [(5,'A'),(3,'B'),(8,'C')] sorts to [(3,'B'),(5,'A'),(8,'C')]. The smallest h value comes first.`},
+
+{type:'code', q:`In GBF, after <code>queue.sort()</code>, the code does <code>queue.pop(0)</code>. What does this return from <code>[(3,'B'),(5,'A')]</code>?`,
+ opts:["(5,'A')","(3,'B')","'B'","'A'"], ans:1,
+ exp:`After sort, smallest h is at index 0. pop(0) removes and returns the element at index 0 → (3,'B'). The _ variable discards the h value, current_node gets 'B'.`},
+
+{type:'code', q:`What is wrong with this A* code?
+<pre class="q-code">heapq.heappush(queue, (heuristics[start], start, 0))</pre>`,
+ opts:[
+   'Nothing wrong — perfectly valid',
+   'Arguments in wrong order: should be (heuristics[start], 0, start)',
+   'heappush needs a list not tuple',
+   'heuristics should be accessed with heuristics.get(start)'
+ ], ans:1,
+ exp:`The lecture code uses (f_value, g_value, node) ordering. The wrong code puts node before g=0. When unpacking: f, g, current = heapq.heappop(queue), g would get 'start' string and current would get 0. This breaks new_g = g + edge_weight.`},
+
+{type:'code', q:`What is the output of this code?
+<pre class="q-code">import heapq
+heap = []
+heapq.heappush(heap, (8, 'B'))
+heapq.heappush(heap, (3, 'A'))
+heapq.heappush(heap, (5, 'C'))
+print(heapq.heappop(heap))</pre>`,
+ opts:["(8, 'B')","(3, 'A')","(5, 'C')","(3, 'A', 'B', 'C')"], ans:1,
+ exp:`heapq is a min-heap. heappop() always returns the smallest element. (3,'A') has the smallest first element (3 < 5 < 8), so it's popped first.`},
+
+{type:'code', q:`In A*, what line calculates the total estimated path cost?`,
+ opts:[
+   `new_g = g + graph[current][neighbor]`,
+   `new_f = new_g + heuristics[neighbor]`,
+   `f, g, current = heapq.heappop(queue)`,
+   `heapq.heappush(queue, (new_f, new_g, neighbor))`
+ ], ans:1,
+ exp:`new_f = new_g + heuristics[neighbor] is f(n) = g(n) + h(n). new_g is the actual cost to reach neighbor, heuristics[neighbor] is h(n). Together they give the total estimated path cost through this neighbor.`},
+
+{type:'code', q:`What is the output?
+<pre class="q-code">import heapq
+h = [(5,'X'), (3,'Y'), (7,'Z')]
+heapq.heapify(h)
+print(heapq.heappop(h))</pre>`,
+ opts:["(7,'Z')","(5,'X')","(3,'Y')","(3,'Y','X','Z')"], ans:2,
+ exp:`heapify() converts a list into a valid min-heap in-place. heappop() then returns the minimum element. (3,'Y') has the smallest value (3), so it's returned.`},
+
+{type:'code', q:`In GBF, the graph uses: <code>for child in graph[current_node]</code>. What type is <code>graph[current_node]</code>?`,
+ opts:['A list of neighbor nodes','A dict of {neighbor: cost}','A set of neighbors','A tuple of neighbors'], ans:1,
+ exp:`From the lecture, GBF uses: <code>graph = {'S': {'A': 1, 'B': 2}, ...}</code> — a dictionary where each node maps to another dict of neighbors with edge weights. So <code>graph[current_node]</code> is a dict, and <code>for child in dict</code> iterates over keys (neighbor names).`},
+
+{type:'code', q:`What does the underscore <code>_</code> represent in: <code>_, current_node = queue.pop(0)</code>?`,
+ opts:['The node name','The heuristic value (discarded)','The parent node','The depth level'], ans:1,
+ exp:`The queue stores (h_value, node_name) tuples. pop(0) returns the full tuple. Unpacking into (_, current_node) discards the h_value (assigned to _) and keeps the node name. _ is a Python convention for "unused variable".`},
+
+{type:'code', q:`Which is the correct way to add a neighbor in A*?`,
+ opts:[
+   `queue.append((heuristics[neighbor], neighbor))`,
+   `heapq.heappush(queue, (new_f, new_g, neighbor))`,
+   `heapq.heappush(queue, (new_g, new_f, neighbor))`,
+   `queue.sort(); queue.append((new_f, neighbor))`
+ ], ans:1,
+ exp:`A* pushes (new_f, new_g, neighbor) where new_f = new_g + h(neighbor). The tuple ordering (f,g,node) ensures min-heap ordering by f, while keeping g accessible for calculating neighbor costs.`},
+
+{type:'code', q:`GBF has this line: <code>visited = {start_node}</code>. What Python type is this?`,
+ opts:['Dictionary with start_node as key','Set containing start_node','List with one element','String'], ans:1,
+ exp:`{start_node} creates a SET containing start_node. It's NOT a dict — a dict would be {start_node: something}. The set is used for O(1) membership testing with "not in visited".`},
+
+{type:'code', q:`What happens if you remove <code>visited.add(child)</code> from GBF?`,
+ opts:[
+   'The algorithm becomes faster',
+   'Nodes may be added to queue multiple times, causing redundant computation or infinite loops',
+   'The goal is never found',
+   'The queue stays empty'
+ ], ans:1,
+ exp:`Without visited tracking, child nodes can be added to the queue every time they appear as a neighbor. In cyclic graphs, this creates infinite loops. Even in DAGs, it causes exponential redundant work.`},
+
+{type:'code', q:`What is the difference between A* visited (list) vs BFS visited (set)?`,
+ opts:[
+   'A* visited list tracks ORDER of visits; BFS visited set provides O(1) lookup',
+   'They are identical in behavior',
+   'A* visited is faster for large graphs',
+   'BFS visited list is alphabetically sorted'
+ ], ans:0,
+ exp:`Lecture's A* uses visited as a LIST to track order of exploration (append then return). BFS uses visited as a SET for O(1) membership testing. The A* implementation doesn't use visited to PREVENT re-expansion — it just records order for output.`},
+
+{type:'code', q:`What is printed by:
+<pre class="q-code">q = [(5,'A'),(3,'B'),(8,'C')]
+q.sort()
+_, node = q.pop(0)
+print(node)</pre>`,
+ opts:['A','B','C','5'], ans:1,
+ exp:`After sort(): [(3,'B'),(5,'A'),(8,'C')]. pop(0) returns (3,'B'). Unpack: _=3, node='B'. print(node) = 'B'.`},
+
+// TRICKY (12)
+{type:'tricky', q:`TRICKY: GBF selects node A (h=5) over node B (h=6). But the actual cost to reach the goal via A is 20, and via B is 8. What does this show?`,
+ opts:['GBF has a bug','This is impossible — GBF always finds optimal paths','GBF is not optimal — the heuristic guided it to a suboptimal path','The heuristic was inadmissible'], ans:2,
+ exp:`This perfectly illustrates GBF's flaw. By ignoring g(n), GBF chose a path that LOOKS better (lower h) but is actually much worse. The heuristic was admissible (h(A)=5 ≤ 20, h(B)=6 ≤ 8), but GBF still failed to find optimal. A* would have found the optimal path via B.`},
+
+{type:'tricky', q:`TRICKY: In A*, two different paths lead to node X: path1 (f=10) and path2 (f=15). The heap contains X twice. A* pops X with f=10 first. Should A* process X again when it pops X with f=15?`,
+ opts:[
+   'Yes — A* must process all copies to ensure optimality',
+   'No — the first expansion with f=10 already found the optimal path to X',
+   'Yes — but only if the path is different',
+   'The heap auto-removes duplicates'
+ ], ans:1,
+ exp:`When A* pops X with f=10 first, this IS the optimal path to X (A* property: first pop gives optimal cost for admissible heuristics). The second pop with f=15 is suboptimal. A proper implementation uses a visited set to skip already-expanded nodes. The lecture's A* doesn't do this, which is a simplification.`},
+
+{type:'tricky', q:`TRICKY: A* is run with heuristic h(n) = actual_cost(n, goal) (perfect heuristic). What happens?`,
+ opts:['A* fails because perfect heuristic is not admissible','A* finds optimal path and expands the minimum possible nodes','A* becomes equivalent to DFS','A* runs forever'], ans:1,
+ exp:`With a perfect heuristic, f(n) = g(n) + actual_remaining_cost. This means f values only increase along any optimal path, and A* expands ONLY nodes on the optimal path. This is the theoretical best-case for A* — minimum nodes expanded.`},
+
+{type:'tricky', q:`TRICKY: Can GBF and A* produce the SAME result on some graphs?`,
+ opts:['Never — they always produce different results','Yes — when the heuristic perfectly guides both to the optimal path','Only when h(n)=0 for all nodes','Only for graphs with 3 or fewer nodes'], ans:1,
+ exp:`Yes, as seen in the lecture example. When the heuristic is so good that it guides GBF directly to the optimal path, both GBF and A* find the same result. This is coincidental — GBF has no guarantee. In general, they may differ.`},
+
+{type:'tricky', q:`TRICKY: In the lecture A* code, visited is a LIST. What is the MAJOR issue with this?`,
+ opts:[
+   'Lists are slower than sets for membership testing',
+   'The algorithm may expand the same node multiple times, losing optimality guarantee',
+   'Lists cannot store node names',
+   'There is no issue — lists are correct here'
+ ], ans:1,
+ exp:`The lecture's A* doesn't check "if neighbor in visited" before pushing to heap. This means the same node can be pushed multiple times and expanded multiple times. For TRUE optimal guarantee, you need: check if already expanded before processing a popped node. The lecture simplifies this for teaching purposes.`},
+
+{type:'tricky', q:`TRICKY: What is the result if h(n) > actual_cost(n, goal) for some node (inadmissible heuristic)?`,
+ opts:[
+   'A* still finds optimal path',
+   'A* may skip the optimal path and find a suboptimal one',
+   'A* runs infinitely',
+   'A* becomes identical to GBF'
+ ], ans:1,
+ exp:`With an inadmissible heuristic, f(n) overestimates the path cost. A* might "skip over" optimal paths because their estimated f seems too high. The algorithm may find a path quickly but it won't be guaranteed optimal. This is a critical property: admissibility → optimality.`},
+
+{type:'tricky', q:`TRICKY: Both GBF and A* use priority queues. What is the key ALGORITHMIC difference?`,
+ opts:[
+   'GBF uses a list, A* uses heapq',
+   'GBF prioritizes by h(n) only; A* prioritizes by f(n)=g(n)+h(n)',
+   'GBF is complete, A* is not',
+   'GBF expands fewer nodes than A*'
+ ], ans:1,
+ exp:`The fundamental difference: GBF's priority = h(n) (how close does n LOOK to the goal). A*'s priority = f(n) = g(n)+h(n) (how expensive was the path so far PLUS how far we estimate to the goal). This difference makes A* optimal and GBF not.`},
+
+{type:'tricky', q:`TRICKY: In the lecture GBF, the queue is sorted at EVERY iteration. Why is this inefficient and what would be better?`,
+ opts:[
+   'Sorting is O(n log n) at each step; using heapq would give O(log n) insertions',
+   'Sorting reverses the order',
+   'heapq.sort() is the correct function to use',
+   'There is no inefficiency'
+ ], ans:0,
+ exp:`The lecture's GBF calls queue.sort() inside the while loop — O(n log n) each iteration, total O(n² log n). Using heapq (as in A*) gives O(log n) per push/pop operation. For large graphs, the heapq approach is significantly faster.`},
+
+{type:'tricky', q:`TRICKY: You run A* and GBF on the same graph. GBF returns path cost 15, A* returns 10. Which finding must be true?`,
+ opts:[
+   'GBF has a bug',
+   'A* found the optimal path (assuming admissible heuristic)',
+   'GBF explored more nodes',
+   'The heuristic is inadmissible'
+ ], ans:1,
+ exp:`With an admissible heuristic, A* GUARANTEES finding the optimal path. So 10 is optimal. GBF found a suboptimal path of cost 15. This is expected behavior — GBF can find suboptimal paths. No bug, no inadmissible heuristic needed to explain this.`},
+
+{type:'tricky', q:`TRICKY: Node X is pushed to A*'s heap with f=12. Later, a shorter path to X is found with f=8. What happens?`,
+ opts:[
+   'The old entry is removed from the heap',
+   'Both (12,g1,X) and (8,g2,X) remain in heap; (8,g2,X) is popped first',
+   'The heap auto-updates to f=8',
+   'An exception is raised'
+ ], ans:1,
+ exp:`Standard heapq has no "update priority" operation. Both entries remain. The lower f entry (8,g2,X) will be popped first due to min-heap property. When (12,g1,X) is later popped, a proper implementation checks if X was already visited and skips it. The lecture's implementation doesn't do this.`},
+
+{type:'tricky', q:`TRICKY: h(S)=0 in the lecture's heuristic dictionary. S is the START node (not goal). Is this correct?`,
+ opts:[
+   'No — h(S) should equal the actual cost to goal from S',
+   'It depends — if S is also the goal, then yes',
+   'In the lecture heuristic, S is actually assigned h=0 by the comment "start", but h(start) can be any valid estimate',
+   'h(S)=0 means A* will not expand S'
+ ], ans:2,
+ exp:`Looking at the lecture code: heuristic = {'S':0, 'A':5, ...} with comment "# start". The comment means S is the start, not that h(start) must be 0. In fact, S is the start with some heuristic value. The '# start' comment is just identifying which node is start. h(S)=0 happens to be the assignment in the example (which may just be a placeholder or the chosen heuristic value).`},
+
+{type:'tricky', q:`TRICKY: If you set h(n) = 0 for ALL nodes in GBF, what does GBF become?`,
+ opts:[
+   'A* Search',
+   'Dijkstra\'s Algorithm',
+   'Uniform random search',
+   'Effectively BFS (or undefined behavior depending on tie-breaking)'
+ ], ans:3,
+ exp:`With all h=0, all nodes have the same "priority" in GBF. GBF would just pick whichever appears first after sort() — which with tie-breaking is alphabetical order. With the same h values, GBF's behavior depends entirely on implementation order, not a meaningful search strategy. It's closest to BFS in spirit but not exactly BFS.`},
+];
+
+let answered = 0, correct = 0, wrong = 0;
+
+function renderQuiz(filter) {
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = '';
+  const filtered = filter === 'all' ? questions : questions.filter(q => q.type === filter);
+  filtered.forEach((q, idx) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.dataset.idx = questions.indexOf(q);
+    card.dataset.answered = 'false';
+    const tb = {tracing:'b-gbf', code:'b-trick', theoretical:'b-theory', tricky:'b-trick'};
+    const tl = {tracing:'Tracing', code:'Code', theoretical:'Theory', tricky:'⚡ Tricky'};
+    card.innerHTML = `
+      <div class="q-meta">
+        <span class="q-num">Q${idx+1}</span>
+        <span class="badge ${tb[q.type]}">${tl[q.type]}</span>
+      </div>
+      <div class="q-text">${q.q}</div>
+      <div class="options">
+        ${q.opts.map((o,i)=>`
+          <button class="option-btn" onclick="selectAnswer(this,${questions.indexOf(q)},${i})" data-opt="${i}">
+            <span class="opt-letter">${'ABCD'[i]}</span><span>${o}</span>
+          </button>`).join('')}
+      </div>
+      <div class="explanation" id="exp-${questions.indexOf(q)}">${q.exp}</div>`;
+    container.appendChild(card);
+  });
+}
+
+function selectAnswer(btn, qIdx, optIdx) {
+  const card = btn.closest('.question-card');
+  if (card.dataset.answered === 'true') return;
+  card.dataset.answered = 'true';
+  const q = questions[qIdx];
+  const btns = card.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+  const exp = document.getElementById('exp-' + qIdx);
+  if (optIdx === q.ans) {
+    btn.classList.add('correct-ans'); card.classList.add('correct');
+    exp.classList.add('show'); correct++;
+    document.getElementById('score-correct').textContent = correct;
+  } else {
+    btn.classList.add('wrong-ans'); card.classList.add('wrong');
+    btns[q.ans].classList.add('correct-ans');
+    exp.classList.add('show','wrong-exp'); wrong++;
+    document.getElementById('score-wrong').textContent = wrong;
+  }
+  answered++;
+  document.getElementById('score-total').textContent = answered + '/50';
+  document.getElementById('progress-bar').style.width = (answered/50*100) + '%';
+}
+
+function filterQ(type, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderQuiz(type);
+}
+
+function showTab(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+renderQuiz('all');
 </script>
 </body>
 </html>
